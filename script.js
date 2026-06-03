@@ -2,7 +2,15 @@ const menuToggle = document.querySelector('.menu-toggle');
 const navLinks = document.querySelector('.nav-links');
 const navAnchors = document.querySelectorAll('.nav-links a');
 const revealItems = document.querySelectorAll('.reveal');
-const bookingForm = document.querySelector('.booking-form');
+const bookingForms = document.querySelectorAll('.booking-form');
+const dateInputs = document.querySelectorAll('input[type="date"]');
+
+const today = new Date();
+const minDate = today.toISOString().split('T')[0];
+
+dateInputs.forEach((dateInput) => {
+  dateInput.min = minDate;
+});
 
 if (menuToggle && navLinks) {
   menuToggle.addEventListener('click', () => {
@@ -35,10 +43,23 @@ const observer = new IntersectionObserver(
 
 revealItems.forEach((item) => observer.observe(item));
 
-if (bookingForm) {
+bookingForms.forEach((bookingForm) => {
+  const status = bookingForm.querySelector('.form-status');
+
   bookingForm.addEventListener('submit', (event) => {
     event.preventDefault();
     bookingForm.reset();
-    window.alert('Thanks! Your request for Luxe Nail Studio Calgary has been received.');
+
+    if (status) {
+      status.textContent = 'Thanks! Your booking request has been received. We will follow up within one business day.';
+      status.classList.add('is-success');
+    }
+
+    window.setTimeout(() => {
+      if (status) {
+        status.textContent = '';
+        status.classList.remove('is-success');
+      }
+    }, 5000);
   });
-}
+});

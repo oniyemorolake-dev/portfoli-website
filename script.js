@@ -1,65 +1,44 @@
-const menuToggle = document.querySelector('.menu-toggle');
-const navLinks = document.querySelector('.nav-links');
-const navAnchors = document.querySelectorAll('.nav-links a');
-const revealItems = document.querySelectorAll('.reveal');
-const bookingForms = document.querySelectorAll('.booking-form');
-const dateInputs = document.querySelectorAll('input[type="date"]');
+const builder = document.getElementById('builder');
+const names = {
+  natural: 'Natural', short: 'Short extension', medium: 'Medium', long: 'Long',
+  gloss: 'gloss or matte', french: 'French', chrome: 'chrome', cateye: 'cat eye',
+  none: 'no art', two: 'art on two nails', full: 'art on all ten'
+};
 
-const today = new Date();
-const minDate = today.toISOString().split('T')[0];
-
-dateInputs.forEach((dateInput) => {
-  dateInput.min = minDate;
-});
-
-if (menuToggle && navLinks) {
-  menuToggle.addEventListener('click', () => {
-    const isOpen = navLinks.classList.toggle('is-open');
-    menuToggle.setAttribute('aria-expanded', String(isOpen));
-  });
-
-  navAnchors.forEach((anchor) => {
-    anchor.addEventListener('click', () => {
-      navLinks.classList.remove('is-open');
-      menuToggle.setAttribute('aria-expanded', 'false');
-    });
-  });
+function formatTime(mins) {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
 }
 
-const observer = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible');
-        observer.unobserve(entry.target);
-      }
-    });
-  },
-  {
-    threshold: 0.2,
-    rootMargin: '0px 0px -40px 0px'
-  }
-);
+function update() {
+  const picked = [...builder.querySelectorAll('input:checked')];
+  const sum = (key) => picked.reduce((total, input) => total + Number(input.dataset[key]), 0);
+  const parts = picked.filter((i) => i.type === 'radio').map((i) => names[i.value]);
+  if (builder.elements.removal.checked) parts.push('removal first');
+  document.getElementById('summary').textContent = parts.join(', ');
+  document.getElementById('total').textContent = `$${sum('price')}`;
+  document.getElementById('time').textContent = formatTime(sum('mins'));
+  document.getElementById('status').textContent = '';
+}
+builder.addEventListener('change', update);
+builder.addEventListener('submit', (event) => event.preventDefault());
 
-revealItems.forEach((item) => observer.observe(item));
-
-bookingForms.forEach((bookingForm) => {
-  const status = bookingForm.querySelector('.form-status');
-
-  bookingForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    bookingForm.reset();
-
-    if (status) {
-      status.textContent = 'Thanks! Your booking request has been received. We will follow up within one business day.';
-      status.classList.add('is-success');
-    }
-
-    window.setTimeout(() => {
-      if (status) {
-        status.textContent = '';
-        status.classList.remove('is-success');
-      }
-    }, 5000);
+document.querySelectorAll('.look').forEach((look) => {
+  look.addEventListener('click', () => {
+    ['size', 'finish', 'art'].forEach((key) => { builder.elements[key].value = look.dataset[key]; });
+    builder.elements.removal.checked = false;
+    update();
+    document.getElementById('build').scrollIntoView();
   });
 });
+
+// Local date, so the earliest choice is right in every time zone
+const today = new Date();
+document.getElementById('day').min = [today.getFullYear(), today.getMonth() + 1, today.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+
+document.getElementById('bookForm').addEventListener('submit', (event) => {
+  event.preventDefault();
+  document.getElementById('status').textContent = 'This is a concept site, so nothing was sent. On a real site, this request would go straight to the studio.';
+});
+update();
